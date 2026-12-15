@@ -36,7 +36,7 @@ src/qcdrivers
 ├── entropy/        adr, heater
 ├── harvard/        dacs
 ├── keysight/       dmms, vna
-├── qdevil/         qdac2
+├── qdevil/         qdac2, qswitch
 ├── rwth/           mux
 ├── squad/          curry, helpers, mux
 ├── stanford/       vccs
@@ -71,6 +71,55 @@ QCoDeS:
 dac = BaselDac2("dac", address="...")
 print(dac.parameters)
 ```
+
+### QSwitch
+
+The QSwitch driver connects only to the switch. Configure individual lines with
+`"ground"` (soft ground, 1 MOhm), `"qdac"` (matching input line), or `"BNC1"` through
+`"BNC8"`. Unspecified lines stay unchanged. Bring connected sources to zero
+in the measurement script before switching.
+
+```python
+from qcdrivers.qdevil import QSwitch
+
+switch = QSwitch("switch", address="ASRL13::INSTR", visalib="@py")
+switch.configuration({1: "qdac", 2: "BNC1", 3: "ground"})
+saved = switch.configuration()
+switch.route([1, 2], "ground")
+switch.float([1, 2])
+switch.configuration(saved)
+switch.close()
+```
+
+Configuration values can also be sequences: `[]` floats a line, and `["qdac", "BNC1"]`
+connects both taps. Lines sharing a BNC are electrically connected. Reading the
+configuration returns all 24 lines, each with a list of named taps. Numeric taps
+0..9 remain accepted as input; BNC connections are always returned as `"BNC1"`
+through `"BNC8"`. Closing the driver releases the connection and leaves the relays
+unchanged.
+
+Use `switch.float(5)` or `switch.float({5, 6})` to disconnect selected lines from
+QDAC, all BNCs, and soft ground. Other lines stay unchanged.
+
+`connect()` and `breakout()` add their selected signal connection and remove soft
+ground; other signal connections remain. Use `configuration()` or `route()` to
+replace all connections on selected lines. High-level relay methods enforce the
+40-BNC-relay limit and split long commands. State replacements open removed
+connections before closing new ones. Floating lines appear as empty lists in
+both `configuration` and `overview`.
+
+`switch.arrange(lines=..., breakouts=...)` saves all line and BNC aliases in the
+snapshot metadata under `lines` and `breakouts`. Together with `configuration`
+and the named `overview`, this records which sample line was connected to each
+named BNC. Routing commands keep the snapshot caches consistent, including after
+partial configuration writes. A regular `switch.snapshot()` uses the last known
+relay state without querying the device; `switch.snapshot(update=True)` rereads
+the hardware to include changes made outside this driver.
+
+The cell-based hardware example in `tests/hardware/qswitch_testing.py` uses the
+same bondmap as `manual_dot_code_qswitch.py` and checks snapshot readback. The
+measurement script verifies routing before acquisition, switches the MFLI output
+off while changing contacts, and parks the setup on failure or interruption.
 
 ### Buffered nodes
 

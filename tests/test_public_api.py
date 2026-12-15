@@ -24,6 +24,7 @@ PUBLIC_APIS = {
     "qcdrivers.keysight.dmms": {"Keysight34410A", "Keysight34461A"},
     "qcdrivers.keysight.vna": {"N5222B", "N5234B", "PNABase"},
     "qcdrivers.qdevil.qdac2": {"QDac2"},
+    "qcdrivers.qdevil": {"QDac2", "QSwitch"},
     "qcdrivers.rwth.mux": {"Muxi"},
     "qcdrivers.squad.curry": {
         "VCCS",
